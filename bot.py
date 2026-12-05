@@ -288,22 +288,48 @@ class ReviewView(ui.View):
         member = interaction.guild.get_member(applicant_id)
         approved_role = interaction.guild.get_role(APPROVED_ROLE_ID)
 
-        # Create a 1-use invite link pointing to your server's default rules/system channel (or first text channel)
-        target_channel = interaction.guild.system_channel or interaction.guild.text_channels[0]
+        target_id = int(os.environ.get("MAIN_CHANNEL_ID", "0").strip())
+        target_channel = None
+
+        target_guild = bot.get_guild(target_id)
+        if target_guild:
+            target_channel = target_guild.system_channel or (target_guild.text_channels[0] if target_guild.text_channels else None)
+        elif target_id:
+            target_channel = bot.get_channel(target_id)
+            if not target_channel:
+                try:
+                    target_channel = await bot.fetch_channel(target_id)
+                except Exception:
+                    target_channel = None
+
+        if not target_channel:
+            await interaction.response.send_message(
+                f"Could not find the destination server (`MAIN_CHANNEL_ID={target_id}`). Make sure Ticketer is invited to the second server and the ID is correct.",
+                ephemeral=True
+            )
+            return
+
+        if target_channel.guild.id == interaction.guild.id:
+            await interaction.response.send_message(
+                f"Setup Error: `MAIN_CHANNEL_ID` (`{target_id}`) belongs to **{interaction.guild.name}** (this application server). Replace it in Render with a Channel ID or Server ID from your **other** server!",
+                ephemeral=True
+            )
+            return
+
         invite = await target_channel.create_invite(max_age=86400, max_uses=1, unique=True)
+        invite_text = f"\nHere is your personal 1-use invite link to **{target_channel.guild.name}** (valid for 24 hours): {invite.url}"
 
         if member:
             if approved_role:
                 await member.add_roles(approved_role)
             try:
                 await member.send(
-                    f"🎉 Congratulations! Your application to **{interaction.guild.name}** has been **approved**!\n"
-                    f"Here is your personal 1-use invite link (valid for 24 hours): {invite.url}"
+                    f"Congratulations! Your application has been **approved**!{invite_text}"
                 )
             except discord.Forbidden:
-                pass  # User has DMs disabled
+                pass
 
-        await interaction.response.send_message(f"✅ Application **admitted** by {interaction.user.mention}. Closing channel in 5 seconds...")
+        await interaction.response.send_message(f"Application **admitted** by {interaction.user.mention}. Closing channel in 5 seconds...")
         await asyncio.sleep(5)
         await interaction.channel.delete()
 

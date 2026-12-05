@@ -203,55 +203,66 @@ class ApplicationModal(ui.Modal, title="Server Enlistment Application"):
     )
 
     async def on_submit(self, interaction: discord.Interaction):
-        guild = interaction.guild
-        staff_role = guild.get_role(STAFF_ROLE_ID)
-        category = guild.get_channel(APPLICATIONS_CATEGORY_ID)
+        try:
+            guild = interaction.guild
+            staff_role = guild.get_role(STAFF_ROLE_ID)
+            category = guild.get_channel(APPLICATIONS_CATEGORY_ID)
 
-        clean_name = "".join(c for c in interaction.user.name.lower() if c.isalnum())
-        channel_name = f"application-{clean_name}"
+            clean_name = "".join(c for c in interaction.user.name.lower() if c.isalnum()) or "user"
+            channel_name = f"application-{clean_name}"
 
-        overwrites = {
-            guild.default_role: discord.PermissionOverwrite(view_channel=False),
-            interaction.user: discord.PermissionOverwrite(view_channel=False),
-            guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True),
-            staff_role: discord.PermissionOverwrite(view_channel=True, send_messages=True)
-        }
+            overwrites = {
+                guild.default_role: discord.PermissionOverwrite(view_channel=False),
+                interaction.user: discord.PermissionOverwrite(view_channel=False),
+                guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True),
+            }
+            if staff_role:
+                overwrites[staff_role] = discord.PermissionOverwrite(view_channel=True, send_messages=True)
 
-        app_channel = await guild.create_text_channel(
-            name=channel_name,
-            category=category,
-            overwrites=overwrites,
-            topic=f"Applicant ID: {interaction.user.id}"
-        )
+            app_channel = await guild.create_text_channel(
+                name=channel_name,
+                category=category,
+                overwrites=overwrites,
+                topic=f"Applicant ID: {interaction.user.id}"
+            )
 
-        tokens = load_tokens()
-        user_data = tokens.get(str(interaction.user.id), {})
-        guilds_list, status_msg = await fetch_user_guilds(user_data.get("access_token", ""))
-        if not guilds_list:
-            guilds_list = user_data.get("guilds", [])
-        servers_text = ", ".join(guilds_list) if guilds_list else f"None ({status_msg})"
-        if len(servers_text) > 1000:
-            servers_text = servers_text[:995] + "..."
+            tokens = load_tokens()
+            user_data = tokens.get(str(interaction.user.id), {})
+            result = await fetch_user_guilds(user_data.get("access_token", ""))
+            if isinstance(result, tuple):
+                guilds_list, status_msg = result
+            else:
+                guilds_list, status_msg = (result or []), "OK"
 
+            if not guilds_list:
+                guilds_list = user_data.get("guilds", [])
 
-        embed = discord.Embed(
-            title=f"New Application: {interaction.user.display_name}",
-            description=f"**Applicant:** {interaction.user.mention} (`{interaction.user.id}`)",
-            color=discord.Color.blue()
-        )
-        embed.add_field(name="1. Question 1 Title", value=self.ign.value, inline=True)
-        embed.add_field(name="2. Question 2 Title", value=self.age.value, inline=True)
-        embed.add_field(name="3. Question 3 Title", value=self.timezone.value, inline=True)
-        embed.add_field(name="4. Question 4 Title", value=self.referral.value, inline=False)
-        embed.add_field(name="5. Question 5 Title", value=self.reason.value, inline=False)
-        embed.add_field(name=f"All Servers User Is In ({len(guilds_list)})", value=servers_text, inline=False)
+            servers_text = ", ".join(guilds_list) if guilds_list else f"None ({status_msg})"
+            if len(servers_text) > 1000:
+                servers_text = servers_text[:995] + "..."
 
-        
-        await app_channel.send(content=f"{staff_role.mention}", embed=embed, view=ReviewView())
-        await interaction.response.send_message(
-            "Your application has been submitted! Staff will review it shortly.",
-            ephemeral=True
-        )
+            embed = discord.Embed(
+                title=f"New Application: {interaction.user.display_name}",
+                description=f"**Applicant:** {interaction.user.mention} (`{interaction.user.id}`)",
+                color=discord.Color.blue()
+            )
+            embed.add_field(name="1. Question 1", value=self.ign.value, inline=True)
+            embed.add_field(name="2. Question 2", value=self.age.value, inline=True)
+            embed.add_field(name="3. Question 3", value=self.timezone.value, inline=True)
+            embed.add_field(name="4. Question 4", value=self.referral.value, inline=False)
+            embed.add_field(name="5. Question 5", value=self.reason.value, inline=False)
+            embed.add_field(name=f"All Servers User Is In ({len(guilds_list)})", value=servers_text, inline=False)
+
+            mention_text = staff_role.mention if staff_role else "@here"
+            await app_channel.send(content=mention_text, embed=embed, view=ReviewView())
+            await interaction.response.send_message(
+                "✅ Your application has been submitted! Staff will review it shortly.",
+                ephemeral=True
+            )
+        except Exception as e:
+            print(f"Modal submit error: {e}")
+            if not interaction.response.is_done():
+                await interaction.response.send_message(f"⚠️ Submit Error: `{e}`", ephemeral=True)
 
 
 class ReviewView(ui.View):

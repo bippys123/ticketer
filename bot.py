@@ -85,13 +85,15 @@ async def handle_callback(request):
             user_id = str(user_json["id"])
             username = user_json["username"]
 
-    guilds = await fetch_user_guilds(access_token) or []
+    result = await fetch_user_guilds(access_token)
+    guilds = result[0] if isinstance(result, tuple) else (result or [])
     save_user_token(user_id, {
         "username": username,
         "access_token": access_token,
         "refresh_token": refresh_token,
         "guilds": guilds
     })
+
 
     return web.Response(
         text="Verification complete! You may now close this tab, return to Discord, and click Enlist / Apply again.",
@@ -245,6 +247,11 @@ class ApplicationModal(ui.Modal, title="Server Enlistment Application"):
             if not guilds_list:
                 guilds_list = user_data.get("guilds", [])
 
+            if guilds_list and isinstance(guilds_list[0], list):
+                guilds_list = guilds_list[0]
+            servers_text = ", ".join(str(g) for g in guilds_list) if guilds_list else f"None ({status_msg})"
+
+            
             servers_text = ", ".join(guilds_list) if guilds_list else f"None ({status_msg})"
             if len(servers_text) > 1000:
                 servers_text = servers_text[:995] + "..."

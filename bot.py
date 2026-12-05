@@ -254,12 +254,13 @@ class ApplicationModal(ui.Modal, title="Server Enlistment Application"):
                 description=f"**Applicant:** {interaction.user.mention} (`{interaction.user.id}`)",
                 color=discord.Color.blue()
             )
-            embed.add_field(name="1. Question 1", value=self.ign.value, inline=True)
-            embed.add_field(name="2. Question 2", value=self.age.value, inline=True)
-            embed.add_field(name="3. Question 3", value=self.timezone.value, inline=True)
-            embed.add_field(name="4. Question 4", value=self.referral.value, inline=False)
-            embed.add_field(name="5. Question 5", value=self.reason.value, inline=False)
+            embed.add_field(name=self.ign.label, value=self.ign.value, inline=True)
+            embed.add_field(name=self.age.label, value=self.age.value, inline=True)
+            embed.add_field(name=self.timezone.label, value=self.timezone.value, inline=True)
+            embed.add_field(name=self.referral.label, value=self.referral.value, inline=False)
+            embed.add_field(name=self.reason.label, value=self.reason.value, inline=False)
             embed.add_field(name=f"All Servers User Is In ({len(guilds_list)})", value=servers_text, inline=False)
+
 
             mention_text = staff_role.mention if staff_role else "@here"
             await app_channel.send(content=mention_text, embed=embed, view=ReviewView())

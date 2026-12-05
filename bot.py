@@ -202,11 +202,12 @@ class ApplicationModal(ui.Modal, title="Server Enlistment Application"):
         required=True
     )
 
-    async def on_submit(self, interaction: discord.Interaction):
+        async def on_submit(self, interaction: discord.Interaction):
+        await interaction.response.defer(ephemeral=True)
         try:
             guild = interaction.guild or bot.get_guild(interaction.guild_id)
             if not guild:
-                await interaction.response.send_message("⚠️ Please submit this application inside the server, not in DMs.", ephemeral=True)
+                await interaction.followup.send("⚠️ Please submit this application inside the server, not in DMs.", ephemeral=True)
                 return
 
             staff_role = guild.get_role(STAFF_ROLE_ID)
@@ -262,14 +263,13 @@ class ApplicationModal(ui.Modal, title="Server Enlistment Application"):
 
             mention_text = staff_role.mention if staff_role else "@here"
             await app_channel.send(content=mention_text, embed=embed, view=ReviewView())
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 "✅ Your application has been submitted! Staff will review it shortly.",
                 ephemeral=True
             )
         except Exception as e:
             print(f"Modal submit error: {e}")
-            if not interaction.response.is_done():
-                await interaction.response.send_message(f"⚠️ Submit Error: `{e}`", ephemeral=True)
+            await interaction.followup.send(f"⚠️ Submit Error: `{e}`", ephemeral=True)
 
 
 class ReviewView(ui.View):

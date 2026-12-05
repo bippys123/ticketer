@@ -272,7 +272,6 @@ class ApplicationModal(ui.Modal, title="Server Enlistment Application"):
             print(f"Modal submit error: {e}")
             await interaction.followup.send(f"⚠️ Submit Error: `{e}`", ephemeral=True)
 
-
 class ReviewView(ui.View):
     def __init__(self):
         super().__init__(timeout=None)
@@ -284,70 +283,79 @@ class ReviewView(ui.View):
 
     @ui.button(label="Admit", style=discord.ButtonStyle.success, custom_id="admit_app")
     async def admit_button(self, interaction: discord.Interaction, button: ui.Button):
-        applicant_id = self.get_applicant_id(interaction.channel)
-        member = interaction.guild.get_member(applicant_id)
-        approved_role = interaction.guild.get_role(APPROVED_ROLE_ID)
+        await interaction.response.defer()
+        try:
+            applicant_id = self.get_applicant_id(interaction.channel)
+            member = interaction.guild.get_member(applicant_id)
+            approved_role = interaction.guild.get_role(APPROVED_ROLE_ID)
 
-        target_id = int(os.environ.get("MAIN_CHANNEL_ID", "0").strip())
-        target_channel = None
+            target_id = int(os.environ.get("MAIN_CHANNEL_ID", "0").strip())
+            target_channel = None
 
-        target_guild = bot.get_guild(target_id)
-        if target_guild:
-            target_channel = target_guild.system_channel or (target_guild.text_channels[0] if target_guild.text_channels else None)
-        elif target_id:
-            target_channel = bot.get_channel(target_id)
+            target_guild = bot.get_guild(target_id)
+            if target_guild:
+                target_channel = target_guild.system_channel or (target_guild.text_channels[0] if target_guild.text_channels else None)
+            elif target_id:
+                target_channel = bot.get_channel(target_id)
+                if not target_channel:
+                    try:
+                        target_channel = await bot.fetch_channel(target_id)
+                    except Exception:
+                        target_channel = None
+
             if not target_channel:
-                try:
-                    target_channel = await bot.fetch_channel(target_id)
-                except Exception:
-                    target_channel = None
-
-        if not target_channel:
-            await interaction.response.send_message(
-                f"Could not find the destination server (`MAIN_CHANNEL_ID={target_id}`). Make sure Ticketer is invited to the second server and the ID is correct.",
-                ephemeral=True
-            )
-            return
-
-        if target_channel.guild.id == interaction.guild.id:
-            await interaction.response.send_message(
-                f"Setup Error: `MAIN_CHANNEL_ID` (`{target_id}`) belongs to **{interaction.guild.name}** (this application server). Replace it in Render with a Channel ID or Server ID from your **other** server!",
-                ephemeral=True
-            )
-            return
-
-        invite = await target_channel.create_invite(max_age=86400, max_uses=1, unique=True)
-        invite_text = f"\nHere is your personal 1-use invite link to **{target_channel.guild.name}** (valid for 24 hours): {invite.url}"
-
-        if member:
-            if approved_role:
-                await member.add_roles(approved_role)
-            try:
-                await member.send(
-                    f"Congratulations! Your application has been **approved**!{invite_text}"
+                await interaction.followup.send(
+                    f"Could not find the destination server (`MAIN_CHANNEL_ID={target_id}`). Make sure Ticketer is invited to the second server and the ID is correct.",
+                    ephemeral=True
                 )
-            except discord.Forbidden:
-                pass
+                return
 
-        await interaction.response.send_message(f"Application **admitted** by {interaction.user.mention}. Closing channel in 5 seconds...")
-        await asyncio.sleep(5)
-        await interaction.channel.delete()
+            if target_channel.guild.id == interaction.guild.id:
+                await interaction.followup.send(
+                    f"Setup Error: `MAIN_CHANNEL_ID` (`{target_id}`) belongs to **{interaction.guild.name}** (this application server). Replace it in Render with an ID from your **other** server!",
+                    ephemeral=True
+                )
+                return
 
+            invite = await target_channel.create_invite(max_age=86400, max_uses=1, unique=True)
+            invite_text = f"\nHere is your personal 1-use invite link to **{target_channel.guild.name}** (valid for 24 hours): {invite.url}"
+
+            if member:
+                if approved_role:
+                    await member.add_roles(approved_role)
+                try:
+                    await member.send(
+                        f"Congratulations! Your application has been **approved**!{invite_text}"
+                    )
+                except discord.Forbidden:
+                    pass
+
+            await interaction.followup.send(f"Application **admitted** by {interaction.user.mention}. Closing channel in 5 seconds...")
+            await asyncio.sleep(5)
+            await interaction.channel.delete()
+        except Exception as e:
+            print(f"Admit button error: {e}")
+            await interaction.followup.send(f"Admit Error: `{e}`", ephemeral=True)
 
     @ui.button(label="Deny", style=discord.ButtonStyle.danger, custom_id="deny_app")
     async def deny_button(self, interaction: discord.Interaction, button: ui.Button):
-        applicant_id = self.get_applicant_id(interaction.channel)
-        member = interaction.guild.get_member(applicant_id)
+        await interaction.response.defer()
+        try:
+            applicant_id = self.get_applicant_id(interaction.channel)
+            member = interaction.guild.get_member(applicant_id)
 
-        if member:
-            try:
-                await member.send(f"Your application to **{interaction.guild.name}** has been **denied**.")
-            except discord.Forbidden:
-                pass
+            if member:
+                try:
+                    await member.send(f"Your application to **{interaction.guild.name}** has been **denied**.")
+                except discord.Forbidden:
+                    pass
 
-        await interaction.response.send_message(f"Application **denied** by {interaction.user.mention}. Closing channel in 5 seconds...")
-        await asyncio.sleep(5)
-        await interaction.channel.delete()
+            await interaction.followup.send(f"Application **denied** by {interaction.user.mention}. Closing channel in 5 seconds...")
+            await asyncio.sleep(5)
+            await interaction.channel.delete()
+        except Exception as e:
+            print(f"Deny button error: {e}")
+            await interaction.followup.send(f"Deny Error: `{e}`", ephemeral=True)
 
 
 @bot.tree.command(name="enlist", description="Post the server enlistment application panel in this channel.")

@@ -289,7 +289,7 @@ class ReviewView(ui.View):
         return None
 
         @ui.button(label="Admit", style=discord.ButtonStyle.success, custom_id="admit_app")
-    async def admit_button(self, interaction: discord.Interaction, button: ui.Button):
+        async def admit_button(self, interaction: discord.Interaction, button: ui.Button):
         await interaction.response.defer()
         step = "Starting"
         try:

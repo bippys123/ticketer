@@ -202,7 +202,7 @@ class ApplicationModal(ui.Modal, title="Server Enlistment Application"):
         required=True
     )
 
-        async def on_submit(self, interaction: discord.Interaction):
+    async def on_submit(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
         try:
             guild = interaction.guild or bot.get_guild(interaction.guild_id)

@@ -288,8 +288,8 @@ class ReviewView(ui.View):
             return int(channel.topic.split("Applicant ID:")[1].strip())
         return None
 
-        @ui.button(label="Admit", style=discord.ButtonStyle.success, custom_id="admit_app")
-        async def admit_button(self, interaction: discord.Interaction, button: ui.Button):
+    @ui.button(label="Admit", style=discord.ButtonStyle.success, custom_id="admit_app")
+    async def admit_button(self, interaction: discord.Interaction, button: ui.Button):
         await interaction.response.defer()
         step = "Starting"
         try:
@@ -313,14 +313,14 @@ class ReviewView(ui.View):
 
             if not target_channel:
                 await interaction.followup.send(
-                    f"Could not find the destination server (`MAIN_CHANNEL_ID={target_id}`). Make sure Ticketer is invited to the second server and the ID is correct.",
+                    f"Could not find destination (`MAIN_CHANNEL_ID={target_id}`). Make sure Ticketer is in the second server!",
                     ephemeral=True
                 )
                 return
 
             if target_channel.guild.id == interaction.guild.id:
                 await interaction.followup.send(
-                    f"Setup Error: `MAIN_CHANNEL_ID` (`{target_id}`) belongs to **{interaction.guild.name}** (this application server). Replace it in Render with an ID from your **other** server!",
+                    f"Setup Error: `MAIN_CHANNEL_ID` (`{target_id}`) is inside **{interaction.guild.name}**. Use an ID from your **other** server!",
                     ephemeral=True
                 )
                 return
@@ -347,7 +347,6 @@ class ReviewView(ui.View):
         except Exception as e:
             print(f"Admit button error at [{step}]: {e}")
             await interaction.followup.send(f"Admit Error at **{step}**: `{e}`", ephemeral=True)
-
 
     @ui.button(label="Deny", style=discord.ButtonStyle.danger, custom_id="deny_app")
     async def deny_button(self, interaction: discord.Interaction, button: ui.Button):

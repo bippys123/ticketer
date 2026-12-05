@@ -288,9 +288,10 @@ class ReviewView(ui.View):
             return int(channel.topic.split("Applicant ID:")[1].strip())
         return None
 
-    @ui.button(label="Admit", style=discord.ButtonStyle.success, custom_id="admit_app")
+        @ui.button(label="Admit", style=discord.ButtonStyle.success, custom_id="admit_app")
     async def admit_button(self, interaction: discord.Interaction, button: ui.Button):
         await interaction.response.defer()
+        step = "Starting"
         try:
             applicant_id = self.get_applicant_id(interaction.channel)
             member = interaction.guild.get_member(applicant_id)
@@ -324,11 +325,13 @@ class ReviewView(ui.View):
                 )
                 return
 
+            step = f"Creating invite in #{target_channel.name} ({target_channel.guild.name})"
             invite = await target_channel.create_invite(max_age=86400, max_uses=1, unique=True)
             invite_text = f"\nHere is your personal 1-use invite link to **{target_channel.guild.name}** (valid for 24 hours): {invite.url}"
 
             if member:
-                if approved_role:
+                if approved_role and approved_role != interaction.guild.default_role:
+                    step = f"Assigning role '{approved_role.name}' in {interaction.guild.name}"
                     await member.add_roles(approved_role)
                 try:
                     await member.send(
@@ -337,12 +340,14 @@ class ReviewView(ui.View):
                 except discord.Forbidden:
                     pass
 
+            step = "Closing/deleting ticket channel"
             await interaction.followup.send(f"Application **admitted** by {interaction.user.mention}. Closing channel in 5 seconds...")
             await asyncio.sleep(5)
             await interaction.channel.delete()
         except Exception as e:
-            print(f"Admit button error: {e}")
-            await interaction.followup.send(f"Admit Error: `{e}`", ephemeral=True)
+            print(f"Admit button error at [{step}]: {e}")
+            await interaction.followup.send(f"Admit Error at **{step}**: `{e}`", ephemeral=True)
+
 
     @ui.button(label="Deny", style=discord.ButtonStyle.danger, custom_id="deny_app")
     async def deny_button(self, interaction: discord.Interaction, button: ui.Button):

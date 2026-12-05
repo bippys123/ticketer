@@ -204,18 +204,25 @@ class ApplicationModal(ui.Modal, title="Server Enlistment Application"):
 
     async def on_submit(self, interaction: discord.Interaction):
         try:
-            guild = interaction.guild
+            guild = interaction.guild or bot.get_guild(interaction.guild_id)
+            if not guild:
+                await interaction.response.send_message("⚠️ Please submit this application inside the server, not in DMs.", ephemeral=True)
+                return
+
             staff_role = guild.get_role(STAFF_ROLE_ID)
             category = guild.get_channel(APPLICATIONS_CATEGORY_ID)
+            bot_member = guild.me or guild.get_member(bot.user.id)
 
             clean_name = "".join(c for c in interaction.user.name.lower() if c.isalnum()) or "user"
             channel_name = f"application-{clean_name}"
 
-            overwrites = {
-                guild.default_role: discord.PermissionOverwrite(view_channel=False),
-                interaction.user: discord.PermissionOverwrite(view_channel=False),
-                guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True),
-            }
+            overwrites = {}
+            if guild.default_role:
+                overwrites[guild.default_role] = discord.PermissionOverwrite(view_channel=False)
+            if interaction.user:
+                overwrites[interaction.user] = discord.PermissionOverwrite(view_channel=False)
+            if bot_member:
+                overwrites[bot_member] = discord.PermissionOverwrite(view_channel=True, send_messages=True)
             if staff_role:
                 overwrites[staff_role] = discord.PermissionOverwrite(view_channel=True, send_messages=True)
 
